@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 
 const files = {
   readme: read("README.md"),
@@ -28,7 +28,8 @@ const files = {
   publicReleaseSelfTest: read("scripts/check-browser-firmware-public-release-self-test.mjs"),
   productionPreflightSelfTest: read("scripts/check-browser-firmware-production-preflight-self-test.mjs"),
   uiSmoke: read("scripts/check-browser-firmware-ui-smoke.mjs"),
-  main: read("src/main.tsx"),
+  // The app UI is split across src/main.tsx, src/app and src/components; check them as one source.
+  main: readAppUiSource(),
   styles: read("src/styles.css"),
   browserUf2Write: read("src/lib/browserUf2Write.ts"),
   browserUf2WriteTest: read("src/lib/browserUf2Write.test.ts"),
@@ -1709,6 +1710,17 @@ for (const check of checks) {
 
 function read(path) {
   return readFileSync(path, "utf8");
+}
+
+function readAppUiSource() {
+  const paths = ["src/main.tsx"];
+  for (const dir of ["src/app", "src/components"]) {
+    for (const entry of readdirSync(dir, { recursive: true }).sort()) {
+      const path = `${dir}/${entry}`;
+      if (/\.tsx?$/.test(path) && !/\.test\.tsx?$/.test(path)) paths.push(path);
+    }
+  }
+  return paths.map(read).join("\n");
 }
 
 function allIncludes(contents, needles) {
