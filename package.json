@@ -30,12 +30,13 @@
     "write:browser-firmware:release-handoff": "node scripts/write-browser-firmware-release-handoff.mjs",
     "write:browser-firmware:release-bundle": "node scripts/write-browser-firmware-release-bundle.mjs",
     "deploy:browser-firmware": "node scripts/deploy-browser-firmware-production.mjs",
-    "lint": "eslint \"src/**/*.{ts,tsx}\" vite.config.ts vitest.config.ts --max-warnings=0",
+    "lint": "eslint \"src/**/*.{ts,tsx}\" vite.config.ts vitest.config.ts --max-warnings=0 && npm run check:css-colors",
     "preview": "npm run build && wrangler dev",
     "tauri": "tauri",
     "test": "vitest run",
     "test:watch": "vitest",
-    "deploy": "npm run deploy:browser-firmware -- --require-oauth"
+    "deploy": "npm run deploy:browser-firmware -- --require-oauth",
+    "check:css-colors": "node scripts/check-css-color-tokens.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.11.0",
