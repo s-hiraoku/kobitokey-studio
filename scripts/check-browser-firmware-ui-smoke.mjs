@@ -492,7 +492,8 @@ async function inspectArtifactProvenanceAfterDownload(page, label) {
     "firmware/KobitoKey_right.uf2": new Uint8Array([4, 5, 6]),
   });
 
-  await installGitHubArtifactRouteMocks(page, { artifactId, artifactName, artifactZip, commitSha, runId });
+  const run = { conclusion: "success" };
+  await installGitHubArtifactRouteMocks(page, { artifactId, artifactName, artifactZip, commitSha, runId, run });
 
   await page.goto(`${BASE_URL}/?mode=firmware&tab=build`, { waitUntil: "networkidle" });
   await page.getByText("GitHub Commit & Build").waitFor();
@@ -567,6 +568,19 @@ async function inspectArtifactProvenanceAfterDownload(page, label) {
     failures.push(`${label}: right flash should be enabled so users can write either side first`);
   }
 
+  // A re-download that fails verification must not leave the earlier UF2 bytes flashable.
+  run.conclusion = "failure";
+  await page.getByRole("button", { name: "Artifact 取得" }).click();
+  await waitForBuildStatusText(page, "GitHub artifact 取得失敗", 60_000);
+  const flashEnabledAfterFailedRedownload = await page.evaluate(() =>
+    Array.from(document.querySelectorAll(".browser-release-workbench .flash-side-toggle button"))
+      .filter((button) => /(Left|Right) .*直接コピー/.test(button.textContent ?? ""))
+      .some((button) => !button.disabled),
+  );
+  if (flashEnabledAfterFailedRedownload) {
+    failures.push(`${label}: flash buttons should be disabled after an artifact re-download fails verification`);
+  }
+
   await page.unroute("**/*");
   return failures;
 }
@@ -577,7 +591,7 @@ async function confirmFlashDialog(page, actionName) {
   await page.locator(".flash-confirm-dialog").getByRole("button", { name: actionName }).click();
 }
 
-async function installGitHubArtifactRouteMocks(page, { artifactId, artifactName, artifactZip, commitSha, runId }) {
+async function installGitHubArtifactRouteMocks(page, { artifactId, artifactName, artifactZip, commitSha, runId, run = { conclusion: "success" } }) {
   const loadedHeadSha = "loaded-head-sha";
   const fixtures = {
     "config/KobitoKey.keymap": readFixtureText("KobitoKey.keymap"),
@@ -648,7 +662,7 @@ async function installGitHubArtifactRouteMocks(page, { artifactId, artifactName,
           head_sha: commitSha,
           head_branch: "main",
           status: "completed",
-          conclusion: "success",
+          conclusion: run.conclusion,
         });
         return;
       }

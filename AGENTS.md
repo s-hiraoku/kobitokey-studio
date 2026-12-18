@@ -22,7 +22,7 @@ the same change. Drop a row once its mistake can no longer happen.
 | Bump the version with `npm run set:version -- <x.y.z>`, not by hand. | Cargo.lock left behind (PR #41) | `npm run check:version` |
 | UF2 write and eject outcomes live only in `src/lib/browserUf2Write.ts`. Change one only together with its row in `browserUf2Write.test.ts`. | Eject-as-success flipped back and forth in 959855b, 0c26dfb, 5bface8, 070038d, 6f9ddd0, aad856e, 8055318 | `src/lib/browserUf2Write.test.ts` |
 | Direct writes in flight: drop stale *feedback* when the user moves to another key, but never abort a batch already writing, and keep the keys that were written if a later one fails. | PR #9, PR #18 | Nothing. Judgment call. |
-| If `npm run check:browser-firmware` fails on a text match in source or docs, do not reshape code or docs just to satisfy the string. Ask the human. | 0ccaf6c, PR #28, PR #29, PR #31 | Nothing yet. The gate greps file text. |
+| No `alert` / `confirm` / `prompt`. Ask through `FlashConfirmationDialog` or an in-page message. | Browser dialog removed in 0ccaf6c to unblock the release gate | ESLint `no-restricted-properties` / `no-restricted-globals` in `eslint.config.js` |
 
 ## Exceptions
 

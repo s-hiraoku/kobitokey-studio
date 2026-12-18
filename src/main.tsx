@@ -70,6 +70,7 @@ import {
   type FirmwareReleaseStep,
   type FlashSide,
   classifyUf2Artifacts,
+  nextFlashStep,
 } from "./lib/firmwareReleaseFlow";
 import { loadFixtureProject } from "./lib/fixtureProject";
 import {
@@ -3159,8 +3160,9 @@ function App() {
     if (!beginBrowserFirmwareOperation("flash")) return;
 
     try {
-      const isFirmwarePhase = browserFirmwareResetDoneRef.current[side];
-      const target = isFirmwarePhase ? browserFirmwareUf2Target(side) : browserFirmwareUf2Target("reset");
+      const step = nextFlashStep(side, browserFirmwareResetDoneRef.current[side]);
+      const isFirmwarePhase = step.phase === "firmware";
+      const target = browserFirmwareUf2Target(step.target);
       if (!target) {
         const message = isFirmwarePhase ? `${sideLabel(side)} UF2 が見つかりません` : "reset UF2 が artifact に見つかりません";
         setFirmwareFlashError(message);

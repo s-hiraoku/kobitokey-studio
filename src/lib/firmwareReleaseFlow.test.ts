@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  nextFlashStep,
   canFlashFirmwareSide,
   classifyUf2Artifacts,
   deriveFirmwareReleaseReadiness,
@@ -369,5 +370,17 @@ describe("deriveFirmwareReleaseReadiness", () => {
       canFlashRight: false,
       complete: false,
     });
+  });
+});
+
+describe("nextFlashStep", () => {
+  it("writes the settings-reset UF2 before either half's firmware", () => {
+    expect(nextFlashStep("left", false)).toEqual({ phase: "reset", target: "reset" });
+    expect(nextFlashStep("right", false)).toEqual({ phase: "reset", target: "reset" });
+  });
+
+  it("writes that half's firmware once its reset copy is done", () => {
+    expect(nextFlashStep("left", true)).toEqual({ phase: "firmware", target: "left" });
+    expect(nextFlashStep("right", true)).toEqual({ phase: "firmware", target: "right" });
   });
 });

@@ -3,6 +3,19 @@ import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
+// Browser dialogs freeze the page mid-flash and were removed in 0ccaf6c; the
+// flash flow asks through FlashConfirmationDialog in src/main.tsx instead.
+const dialogMessage = "Use FlashConfirmationDialog (src/main.tsx) or an in-page message instead of a blocking browser dialog.";
+const blockingDialogRestrictions = {
+  "no-restricted-globals": ["error", ...["alert", "confirm", "prompt"].map((name) => ({ name, message: dialogMessage }))],
+  "no-restricted-properties": [
+    "error",
+    ...["window", "globalThis", "self"].flatMap((object) =>
+      ["alert", "confirm", "prompt"].map((property) => ({ object, property, message: dialogMessage })),
+    ),
+  ],
+};
+
 // `a.binding === b.binding` reports untouched keys as changed: the device sends
 // `&kp 0x0207001e` / `&bt 3 0` where the keymap says `&kp LS(N1)` / `&bt BT_SEL 0`
 // (1ca4135, da27a58, PR #11, PR #19). Comparisons go through sameBinding().
@@ -56,6 +69,7 @@ export default tseslint.config(
       "preserve-caught-error": "off",
       "react-hooks/exhaustive-deps": "warn",
       "react-hooks/rules-of-hooks": "error",
+      ...blockingDialogRestrictions,
       "no-restricted-syntax": ["error", ...bindingEqualityRestrictions],
     },
   },
