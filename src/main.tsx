@@ -148,7 +148,7 @@ import {
   diffDirectKeymapAgainstFirmware,
   firmwareCombosToStudioSet,
   normalizeDirectBindingForDisplay,
-  sameDirectBinding,
+  sameBinding,
   studioKeymapToParsedKeymap,
   type DirectFirmwareComboDiff,
   type DirectFirmwareKeyDiff,
@@ -164,6 +164,7 @@ import {
 import {
   canFlashFirmwareSide,
   deriveFirmwareReleaseReadiness,
+  nextFlashStep,
   type FlashSide,
 } from "./lib/firmwareReleaseFlow";
 import { loadFixtureProject } from "./lib/fixtureProject";
@@ -1112,7 +1113,7 @@ function App() {
     }
 
     const nextBinding = pendingFirmwareBindingRef.current.trim();
-    if (nextBinding === selectedBinding) {
+    if (sameBinding(nextBinding, selectedBinding)) {
       return;
     }
 
@@ -1143,7 +1144,7 @@ function App() {
     if (!files || !activeLayer) {
       return;
     }
-    if (trimmedBinding === selectedBinding.trim()) {
+    if (sameBinding(trimmedBinding, selectedBinding)) {
       setBindingDraft(trimmedBinding);
       setStatus(`Layer ${activeLayerIndex} / Key ${selectedKeyIndex + 1} は変更なしです`);
       return;
@@ -1178,7 +1179,7 @@ function App() {
     const from = normalizeDirectBindingForDisplay(directKeymap.layers[activeLayerIndex]?.bindings[selectedKeyIndex] ?? "");
     const draftKey = directKeyDraftKey(activeLayerIndex, selectedKeyIndex);
     const trimmedBinding = nextBinding.trim();
-    const isUnchanged = sameDirectBinding(trimmedBinding, from);
+    const isUnchanged = sameBinding(trimmedBinding, from);
     setBindingDraft(trimmedBinding);
     setDirectKeyDrafts((current) => {
       const next = { ...current };
@@ -2733,8 +2734,9 @@ function App() {
     if (!beginBrowserFirmwareOperation("flash")) return;
 
     try {
-      const isFirmwarePhase = browserFirmwareResetDoneRef.current[side];
-      const target = isFirmwarePhase ? browserFirmwareUf2Target(side) : browserFirmwareUf2Target("reset");
+      const step = nextFlashStep(side, browserFirmwareResetDoneRef.current[side]);
+      const isFirmwarePhase = step.phase === "firmware";
+      const target = browserFirmwareUf2Target(step.target);
       if (!target) {
         const message = isFirmwarePhase ? `${sideLabel(side)} UF2 が見つかりません` : "reset UF2 が artifact に見つかりません";
         setFirmwareFlashError(message);

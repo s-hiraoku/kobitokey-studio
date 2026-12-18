@@ -1,4 +1,4 @@
-import { type StudioKeymap } from "../lib/directKeymap";
+import { sameBinding, type StudioKeymap } from "../lib/directKeymap";
 import { type KeymapCombo, type LayerReferenceSite } from "../lib/keymapParser";
 import { type DirectCombo, type DirectKeyDraft } from "./types";
 
@@ -86,7 +86,7 @@ export function applyDirectComboDrafts(combos: DirectCombo[], drafts: Record<str
 
 export function sameDirectComboDraft(left: DirectCombo, right: DirectCombo): boolean {
   return (
-    left.binding === right.binding &&
+    sameBinding(left.binding, right.binding) &&
     left.keyPositions.join(" ") === right.keyPositions.join(" ") &&
     left.timeoutMs === right.timeoutMs
   );

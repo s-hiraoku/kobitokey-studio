@@ -5,6 +5,7 @@ This project uses SemVer for app version metadata.
 
 ## [Unreleased]
 
+- Dependencies: all npm and Cargo packages moved to their latest minor / patch releases, which clears every `npm audit` finding (including the high-severity `protobufjs` advisory pulled in through the ZMK Studio client). Renovate now bundles minor and patch updates into one weekly PR (Mondays, Tokyo time) instead of one PR per package.
 - Direct Mode's diff tab now shows what you edited against the device as read on connect ("編集差分"), with per-key revert / write; comparing with a keymap file is now an opt-in "keymap と比較" button that only appears once your own keymap is loaded, never against the bundled sample.
 
 ## [0.2.0] - 2026-10-31

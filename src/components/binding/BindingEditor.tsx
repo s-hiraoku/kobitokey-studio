@@ -7,6 +7,7 @@ import {
   buildBindingFromForm,
   parseBindingForm,
 } from "../../lib/bindingForm";
+import { sameBinding } from "../../lib/directKeymap";
 import {
   BLUETOOTH_ACTION_CHOICES,
   BLUETOOTH_PROFILE_CHOICES,
@@ -78,7 +79,7 @@ export function BindingEditor({
     }
   }
 
-  const hasPendingEdit = builtBinding.trim() !== (committedBinding ?? binding).trim();
+  const hasPendingEdit = !sameBinding(builtBinding, committedBinding ?? binding);
   const showApply = showApplyButton && !applyOnChange && (!applyOnPick || hasPendingEdit);
 
   return (
@@ -89,7 +90,7 @@ export function BindingEditor({
             <span>現在の動作</span>
             <BindingSummary binding={currentBinding} />
           </div>
-          <div className={currentBinding === builtBinding ? "" : "changed"}>
+          <div className={sameBinding(currentBinding, builtBinding) ? "" : "changed"}>
             <span>変更後の動作</span>
             <BindingSummary binding={builtBinding} />
           </div>

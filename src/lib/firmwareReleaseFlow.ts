@@ -258,6 +258,20 @@ export function canFlashFirmwareSide(readiness: FirmwareReleaseReadiness, side: 
   return side === "left" ? readiness.canFlashLeft : readiness.canFlashRight;
 }
 
+export type FlashStep = {
+  phase: "reset" | "firmware";
+  /** Key of the UF2 to write in the artifact's targets. */
+  target: FlashSide | "reset";
+};
+
+/**
+ * Each half is written in two copies: the settings-reset UF2 first, then that
+ * half's firmware. Writing firmware first would keep stale ZMK settings.
+ */
+export function nextFlashStep(side: FlashSide, resetDone: boolean): FlashStep {
+  return resetDone ? { phase: "firmware", target: side } : { phase: "reset", target: "reset" };
+}
+
 function hasDistinctCompleteArtifacts(artifacts: ClassifiedUf2Artifacts): boolean {
   if (!artifacts.left || !artifacts.reset || !artifacts.right) {
     return false;

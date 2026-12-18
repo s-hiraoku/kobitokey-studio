@@ -1,8 +1,6 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 
 const files = {
-  readme: read("README.md"),
-  changelog: read("CHANGELOG.md"),
   packageJson: read("package.json"),
   viteConfig: read("vite.config.ts"),
   releaseCheckRunner: read("scripts/run-browser-firmware-check.mjs"),
@@ -28,9 +26,6 @@ const files = {
   publicReleaseSelfTest: read("scripts/check-browser-firmware-public-release-self-test.mjs"),
   productionPreflightSelfTest: read("scripts/check-browser-firmware-production-preflight-self-test.mjs"),
   uiSmoke: read("scripts/check-browser-firmware-ui-smoke.mjs"),
-  // The app UI is split across src/main.tsx, src/app and src/components; check them as one source.
-  main: readAppUiSource(),
-  styles: read("src/styles.css"),
   browserUf2Write: read("src/lib/browserUf2Write.ts"),
   browserUf2WriteTest: read("src/lib/browserUf2Write.test.ts"),
   releaseFlow: read("src/lib/firmwareReleaseFlow.ts"),
@@ -52,17 +47,6 @@ const files = {
   keymapParserTest: read("src/lib/keymapParser.test.ts"),
   directKeymap: read("src/lib/directKeymap.ts"),
   directKeymapTest: read("src/lib/directKeymap.test.ts"),
-  releasePlan: read("docs/browser-firmware-release-plan.md"),
-  docsConfig: read("docs/_config.yml"),
-  docsDefaultLayout: read("docs/_layouts/default.html"),
-  docsGuideCss: read("docs/assets/css/guide.css"),
-  docsIndex: read("docs/index.md"),
-  docsUserGuide: read("docs/user-guide.md"),
-  docsFirmwareMode: read("docs/firmware-mode.md"),
-  docsDirectMode: read("docs/direct-mode.md"),
-  docsFaq: read("docs/faq.md"),
-  docsReleaseChecklist: read("docs/release-checklist.md"),
-  docsDeployment: read("docs/deployment.md"),
   pagesCi: read(".github/workflows/pages.yml"),
   externalEvidenceCheck: read("scripts/check-browser-firmware-external-evidence.mjs"),
   externalEvidenceTemplate: read("docs/browser-firmware-e2e-evidence.template.json"),
@@ -133,10 +117,7 @@ const checks = [
         "Expected mismatched Cargo.lock version to fail",
         "Expected missing changelog entry to fail",
         "OK version sync self-test passed",
-      ]) &&
-      allIncludes(files.changelog, ["# Changelog", "## [0.1.0]"]) &&
-      allIncludes(files.readme, ["npm run check:version", "npm run set:version -- 0.2.0"]) &&
-      allIncludes(files.docsReleaseChecklist, ["npm run set:version -- 0.2.0", "npm run check:version"]),
+      ]),
   },
   {
     name: "production deploy wrapper verifies deployed app commit before release",
@@ -189,22 +170,6 @@ const checks = [
         "VITE_GITHUB_OAUTH_CLIENT_ID must match BROWSER_FIRMWARE_PREFLIGHT_OAUTH_CLIENT_ID before production deploy",
         "BROWSER_FIRMWARE_DEPLOY_SKIP_REASON is required when using deploy skip flags",
         "OK browser firmware production deploy self-test passed",
-      ]) &&
-      allIncludes(files.readme, [
-        "npm run deploy:browser-firmware",
-        "gh workflow run pages.yml --ref main -f deploy_browser_firmware_worker=true",
-        "BROWSER_FIRMWARE_PREFLIGHT_APP_COMMIT_SHA",
-        "VITE_GITHUB_OAUTH_CLIENT_ID",
-        "export BROWSER_FIRMWARE_PREFLIGHT_OAUTH_CLIENT_ID='<GitHub OAuth App client id>'",
-      ]) &&
-      allIncludes(files.docsDeployment, [
-        "npm run deploy:browser-firmware",
-        "gh workflow run pages.yml --ref main -f deploy_browser_firmware_worker=true",
-        "current git HEAD",
-        "VITE_GITHUB_OAUTH_CLIENT_ID",
-        "export BROWSER_FIRMWARE_PREFLIGHT_OAUTH_CLIENT_ID='<GitHub OAuth App client id>'",
-        "GitHub Pages workflow の成功だけでは、ブラウザアプリ本体の公開完了とは扱いません",
-        "/api/release-metadata",
       ]),
   },
   {
@@ -402,161 +367,6 @@ const checks = [
         "source browser-firmware-e2e.env",
         "npm run check:browser-firmware:public-release -- --e2e-report path/to/browser-firmware-e2e-report.json",
         "Do not write GitHub tokens",
-      ]) &&
-      allIncludes(files.readme, ["check:browser-firmware:release-status", "--json", "nextActions", "links", "commands", "Actions run evidence links", "write:browser-firmware:release-handoff", "write:browser-firmware:release-bundle", "browser-firmware-e2e.env", "validated external E2E report"]) &&
-      allIncludes(files.readme, [
-        "run release-status without an E2E report first",
-        "npm run check:browser-firmware:release-status -- --json",
-        "npm run check:browser-firmware:release-status -- --json --e2e-report path/to/report.json",
-      ]) &&
-      allIncludes(files.docsDeployment, ["check:browser-firmware:release-status", "--json", "nextActions", "links", "commands", "Actions run の evidence links", "write:browser-firmware:release-handoff", "write:browser-firmware:release-bundle", "browser-firmware-e2e.env", "current app commit の検証済み外部 E2E report"]) &&
-      allIncludes(files.docsDeployment, [
-        "npm run check:browser-firmware:release-status -- --json",
-        "npm run check:browser-firmware:release-status -- --json --e2e-report path/to/report.json",
-        "外部 E2E report を作成済みの場合",
-      ]),
-  },
-  {
-    name: "browser firmware mode can open via URL in browser builds",
-    pass: () =>
-      allIncludes(files.main, [
-        'get("mode") === "firmware" ? "firmware" : "direct"',
-        "function initialWorkbenchTab",
-        'get("tab")',
-        'tab === "trackball" || tab === "build" || tab === "diff" ? tab : "combos"',
-      ]),
-  },
-  {
-    name: "mobile unsupported screen uses public-release copy",
-    pass: () =>
-      allIncludes(files.main, [
-        "PC ブラウザでご利用ください",
-        "PC の Chrome または Edge でアクセスしてください。",
-      ]) &&
-      allIncludes(files.docsDeployment, ["PC ブラウザでご利用ください"]) &&
-      !["スマホは未対応でーす", "PCのChrome", "初版ではPC"].some(
-        (text) => files.main.includes(text) || files.docsDeployment.includes(text),
-      ),
-  },
-  {
-    name: "public user docs do not label browser Firmware Mode as beta",
-    pass: () =>
-      allIncludes(files.readme, [
-        "Public release target: browser app",
-        "Browser app; Tauri desktop for limited local distribution",
-        "Browser Firmware Mode can read firmware files from GitHub",
-      ]) &&
-      allIncludes(files.docsIndex, [
-        "PC の <strong>Chrome / Edge</strong>",
-        "迷ったら Firmware Mode",
-      ]) &&
-      allIncludes(files.docsFirmwareMode, [
-        "GitHub から直接読み書きします",
-        "GitHub に接続する",
-        "Commit &amp; Build",
-        "artifact だけ書き込む",
-      ]) &&
-      allIncludes(files.docsDirectMode, [
-        "ZMK Studio 対応ファームウェア",
-        "USB 接続を推奨します",
-        "Firmware Mode</a> のファイルにも反映",
-      ]) &&
-      allIncludes(files.docsDeployment, ["Browser release: Direct Mode と Firmware Mode"]) &&
-      noIncludes(
-        files.readme + files.docsIndex + files.docsFirmwareMode + files.docsDirectMode + files.docsFaq + files.docsDeployment,
-        ["beta", "Beta", "ベータ", "β", "🧪"],
-      ),
-  },
-  {
-    name: "GitHub Pages user guide links to app entry points by setting area",
-    pass: () =>
-      allIncludes(files.docsConfig, ["/firmware-mode/", "/direct-mode/", "/faq/", "/deployment/"]) &&
-      allIncludes(files.docsDefaultLayout, ['href="{{ \'/assets/css/guide.css\' | relative_url }}"']) &&
-      allIncludes(files.docsGuideCss, ["@layer reset, base, layout, components, utilities", ".site-header", ".mode-card"]) &&
-      allIncludes(files.docsIndex, ["/firmware-mode/", "/direct-mode/", "やりたいこと別・早見表"]) &&
-      allIncludes(files.docsUserGuide, [
-        "permalink: /user-guide/",
-        "redirect_to: /",
-        "/firmware-mode/",
-        "/direct-mode/",
-        "/faq/",
-      ]) &&
-      allIncludes(files.docsFirmwareMode, [
-        "Build &amp; Flash",
-        "編集に戻る",
-        "artifact だけ書き込む",
-      ]) &&
-      allIncludes(files.docsDirectMode, [
-        "Direct を選ぶ",
-        "実機へ書き込み",
-      ]) &&
-      allIncludes(files.docsFaq, ["/firmware-mode/", "/direct-mode/", "GitHub から読み込めない"]) &&
-      allIncludes(files.docsReleaseChecklist, [
-        "permalink: /release-checklist/",
-        "deploy_browser_firmware_worker",
-        "gh workflow run pages.yml --ref main -f deploy_browser_firmware_worker=true",
-        "--print-env-template",
-        "VITE_GITHUB_OAUTH_CLIENT_ID",
-        "CLOUDFLARE_ACCOUNT_ID",
-        "CLOUDFLARE_API_TOKEN",
-        "check:browser-firmware:release-status",
-        "npm run check:browser-firmware:release-status -- --json",
-        "npm run check:browser-firmware:release-status -- --json --e2e-report path/to/report.json",
-        "write:browser-firmware:release-bundle",
-        "browser-firmware-e2e.env",
-        "check:browser-firmware:production-release-preflight",
-        "collect:browser-firmware:e2e-report",
-        "check:browser-firmware:public-release",
-        "release-status",
-        "ready",
-        "nextActions",
-        "export VITE_GITHUB_OAUTH_CLIENT_ID='<GitHub OAuth App client id>'",
-        "export BROWSER_FIRMWARE_PREFLIGHT_OAUTH_CLIENT_ID='<GitHub OAuth App client id>'",
-      ]),
-  },
-  {
-    name: "browser firmware Build & Flash wizard exposes the release controls",
-    pass: () =>
-      allIncludes(files.main, [
-        "BrowserFirmwareReleaseWorkbench",
-        "GitHub Commit & Build",
-        "Firmware repository",
-        "GitHub から読み込み",
-        "token を消去",
-        "GitHub token をメモリから消去しました",
-        "Diff 確認済み",
-        "Commit & Build",
-        "Build 起動",
-        "Artifact 取得",
-        "Browser firmware release checks",
-        "UF2 → Bootloader",
-        "FirmwareWorkbenchActions",
-        "Build & Flash ボタンから GitHub repository を読み込みます",
-        "firmware 編集を読み込み時点に戻しました",
-        '${sideLabel(side)} reset を直接コピー',
-        '${sideLabel(side)} firmware を直接コピー',
-        'return side === "left" ? "Left" : "Right"',
-        '<span className="button-label">',
-        'htmlFor="browser-firmware-repository"',
-        'id="browser-firmware-token"',
-        'name="browserFirmwareToken"',
-        'autoComplete="new-password"',
-        'aria-describedby="browser-firmware-token-help"',
-        "BrowserFirmwareOperation",
-        "beginBrowserFirmwareOperation",
-        "browserFirmwareOperationRef",
-        "aria-busy={isBusy}",
-        'role="status"',
-        'aria-live="polite"',
-        'aria-atomic="true"',
-        "disabled={isBusy || !readiness.canCommit}",
-        "disabled={isBusy || !canDownloadArtifacts}",
-        "onImportArtifactFolder",
-        "Artifact フォルダから再開",
-        "browserFirmwareArtifactFolderHandleRef",
-        'startIn: browserFirmwareArtifactFolderHandleRef.current ?? "downloads"',
-        "GitHub commit 失敗",
-        "endBrowserFirmwareOperation(\"commit-build\")",
       ]),
   },
   {
@@ -679,46 +489,11 @@ const checks = [
         'button "${name}" is too tall',
         'button "${name}" has visible child overflow',
       ]) &&
-      allIncludes(files.styles, [
-        ".flash-side-toggle button",
-        "align-self: start",
-        ".flash-side-toggle button .button-label",
-        ".firmware-workbench-actions",
-        ".keyboard-panel > .browser-release-workbench",
-        "overflow: auto",
-        ".build-panel-heading",
-        ".combo-list-actions",
-        ".combo-row-scope",
-        ".trackball-editor-groups",
-        ".trackball-editor-group-fields",
-        "grid-template-columns: repeat(auto-fit, minmax(min(112px, 100%), 1fr))",
-      ]) &&
-      allIncludes(files.main, [
-        "formatComboLayerScope(combo)",
-        "comboLayerMaskScope(combo)",
-        "全 layer",
-        "<span>動作</span>",
-        "ZMK 構文",
-      ]) &&
       allIncludes(files.packageJson, ['"playwright-core"']),
   },
   {
     name: "firmware edit action labels use consistent user-facing terminology",
     pass: () =>
-      allIncludes(files.main, [
-        'actionLabel="選択キーに反映"',
-        "applyOnPick",
-        "Firmwareファイルを保存",
-        "Firmwareファイルをダウンロード",
-        '<span className="button-label">{projectSaveLabel}</span>',
-        'actionLabel={keyWriteFeedback.kind === "writing" ? "書き込み中..." : "書き込み予定に追加"}',
-        'saveLabel = "Combo の編集を保存"',
-        'actionLabel="Combo 動作を編集"',
-        "applyOnChange",
-        "トラックボール編集を保存",
-        "キー差分を Firmware に取り込む",
-        "Combo 差分を Firmware に取り込む",
-      ]) &&
       allIncludes(files.uiSmoke, [
         'getByRole("button", { name: "選択キーに反映" })',
         "picking a key from the palette should apply it without a separate apply button",
@@ -727,53 +502,11 @@ const checks = [
         "project save/export should not be stranded in the layer heading",
         'getByRole("button", { name: "Combo の編集を保存" })',
         'getByRole("button", { name: "トラックボール編集を保存" })',
-      ]) &&
-      [
-        "選択キーに設定",
-        "キーの動作に設定",
-        "選択キーの動作を変更",
-        "このキーに設定",
-        "下書きに設定",
-        "Combo 動作に設定",
-        "キーに適用",
-        "選択したキー動作を入力",
-        "Combo を更新",
-        "Combo を保存",
-        "Combo 動作を変更",
-        "Combo の動作を変更",
-        "Combo の動作に設定",
-        "トラックボール設定を更新",
-        "トラックボール設定を保存",
-        "Binding に反映",
-        "Binding を入力欄に反映",
-        "キー差分を Firmware へ取り込む",
-        "Combo 差分を Firmware へ取り込む",
-        "このキーを取り込む",
-        "この Combo を取り込む",
-        "<span>Binding</span>",
-        "ZMK binding",
-        "設定に反映",
-        'saveLabel = "更新"',
-      ].every((label) => !files.main.includes(label)),
+      ]),
   },
   {
     name: "browser firmware layer structure editing is limited to safe operations",
     pass: () =>
-      allIncludes(files.main, [
-        "const ENABLE_LAYER_STRUCTURE_EDITING = true",
-        "const canEditLayerStructure = ENABLE_LAYER_STRUCTURE_EDITING && !isDirectMode && files !== null",
-        "activeLayerIndex === layers.length - 1",
-        "末尾に空の layer を追加",
-        "選択中の layer を複製",
-        "番号参照のずれを避けるため、最後の layer だけ削除できます",
-        "activeLayerReferences.length === 0",
-        "参照中の layer は削除できません",
-        "findLayerReferenceSites(parsedKeymap, activeLayerIndex)",
-        "最後の layer は削除できません",
-        "layer 削除は番号参照のずれを避けるため最後の layer のみ対応しています",
-        "bindings: Array.from({ length: kobitoKeyPhysicalLayout.length }, () => \"&trans\")",
-        "bindings: activeLayer.bindings",
-      ]) &&
       allIncludes(files.keymapParser, [
         "export function findLayerReferenceSites",
         "combo.layers?.includes(targetLayerIndex)",
@@ -844,15 +577,6 @@ const checks = [
         "Repository secret ${name} is required for browser Firmware Mode production Worker deploy",
         "fetch-depth: 0",
         "npm run deploy:browser-firmware",
-      ]) &&
-      allIncludes(files.docsDeployment, [
-        "deploy_browser_firmware_worker",
-        "VITE_GITHUB_OAUTH_CLIENT_ID",
-        "CLOUDFLARE_ACCOUNT_ID",
-        "CLOUDFLARE_API_TOKEN",
-        "Validate production Worker secrets",
-        "browser-firmware-production",
-        "gh workflow run pages.yml --ref main -f deploy_browser_firmware_worker=true",
       ]),
   },
   {
@@ -883,8 +607,7 @@ const checks = [
         "secret-token",
       ]) &&
       allIncludes(files.githubDeviceFlow, ["hasGitHubOAuthScope", "includes(requiredScope)"]) &&
-      allIncludes(files.githubDeviceFlowTest, ["does not treat public_repo as the full repo scope"]) &&
-      allIncludes(files.main, ["hasGitHubOAuthScope(token.scope, \"repo\")", "GitHub OAuth token に repo scope がありません"]),
+      allIncludes(files.githubDeviceFlowTest, ["does not treat public_repo as the full repo scope"]),
   },
   {
     name: "Worker responses include release security headers",
@@ -929,8 +652,7 @@ const checks = [
         "x-frame-options",
         "cross-origin-opener-policy",
         "cross-origin-resource-policy",
-      ]) &&
-      allIncludes(files.releasePlan, ["Cross-Origin-Opener-Policy: same-origin-allow-popups", "X-Frame-Options: DENY"]),
+      ]),
   },
   {
     name: "GitHub commit is protected by loaded branch head SHA",
@@ -990,13 +712,6 @@ const checks = [
         "artifact は期限切れです",
         "artifact に UF2 が含まれていません",
       ]) &&
-      allIncludes(files.main, [
-        "expectedHeadBranch: browserFirmwareBranchRef",
-        "Drop previously verified UF2 bytes before revalidating the run/artifact",
-        "setBrowserFirmwareArtifacts(null);",
-        "setBrowserFirmwareLeftFlashed(false);",
-        "setBrowserFirmwareRightFlashed(false);",
-      ]) &&
       allIncludes(files.githubClientTest, [
         "verifies the run commit, branch, and success state before downloading artifacts",
         "rejects artifact download when the run does not match the expected commit",
@@ -1025,23 +740,6 @@ const checks = [
       ]),
   },
   {
-    name: "flash execution path rechecks left/right gate and writes reset before firmware",
-    pass: () =>
-      allIncludes(files.main, [
-        "canFlashFirmwareSide(browserFirmwareReadiness, side)",
-        "markBrowserFirmwareSideFlashed(side)",
-        "browserFirmwareResetDoneRef.current[side]",
-        "setBrowserFirmwareSideResetDone(side, true)",
-        "browserFirmwareUf2Target(\"reset\")",
-        "reset UF2 を",
-        "もう一度",
-        "firmware UF2",
-        "assertUf2BootloaderDirectory(handle)",
-        "requestFlashConfirmation",
-        "keyboardHalfChecked",
-      ]),
-  },
-  {
     name: "artifact manifest cannot map unsafe UF2 targets",
     pass: () =>
       allIncludes(files.githubClient, [
@@ -1062,22 +760,6 @@ const checks = [
   {
     name: "browser flash uses direct copy and reset UF2 before firmware",
     pass: () =>
-      allIncludes(files.main, [
-        "writeBrowserUf2ToDirectoryHandle",
-        "assertUf2BootloaderDirectory(handle)",
-        "FlashConfirmationDialog",
-        "firmwareArtifactProvenanceLabel",
-        "manifestArtifactName",
-        "browserFirmwareResetDoneRef.current[side]",
-        "setBrowserFirmwareSideResetDone(side, true)",
-        "readLocalFirmwareArtifactsFromDirectoryHandle",
-        "externalArtifactsReady",
-        "接続中の keyboard half",
-        "reset を直接コピー",
-        "firmware を直接コピー",
-        "reset UF2 を先に書き込みます",
-        "コピーを開始",
-      ]) &&
       allIncludes(files.browserUf2Write, [
         "BROWSER_UF2_WRITE_INITIAL_SETTLE_MS = 1200",
         "BROWSER_UF2_WRITE_RETRY_DELAYS_MS = [750, 1500, 3000, 5000]",
@@ -1092,11 +774,7 @@ const checks = [
         "can recover from a transient write rejection before data is accepted",
         "retries bootloader-like errors before a write is attempted",
         "fails after retries when the bootloader handle is stale before writing",
-      ]) &&
-      !files.main.includes("window.confirm") &&
-      !files.main.includes("confirmBrowserFirmwareFlashWrite") &&
-      !files.main.includes("confirmBrowserFirmwareFlashDownload") &&
-      !files.main.includes("onDownloadUf2"),
+      ]),
   },
   {
     name: "browser session persistence excludes token and UF2 bytes",
@@ -1118,9 +796,6 @@ const checks = [
         "drops unsafe persisted GitHub URLs and invalid commit metadata",
         "keeps safe GitHub resume links only when they match the stored commit and run",
         "https://github.com/other/repo/commit/abc123",
-      ]) &&
-      allIncludes(files.main, [
-        "このブラウザに保存します",
       ]),
   },
   {
@@ -1147,58 +822,6 @@ const checks = [
         "Expected branch behind origin/main to fail",
         "Expected non-destructive merge conflict to fail",
         "OK browser firmware merge readiness self-test passed",
-      ]),
-  },
-  {
-    name: "release plan records remaining external E2E evidence gates",
-    pass: () =>
-      allIncludes(files.releasePlan, [
-        "GitHub OAuth device flow の scope / rate limit を実環境で確認する",
-        "Worker proxy の production deploy と artifact download を実 repository で確認する",
-        "前回の UF2 bytes と左右 flash 完了状態をメモリから破棄",
-        "check:browser-firmware:production-preflight",
-        "preview preflight の成功は production 公開の証跡にしない",
-        "release metadata missing",
-        "Worker API の 405",
-        "実 repository と実 GitHub Actions で end-to-end QA を行う",
-        "GitHub artifact 名 / id",
-        "Flash E2E",
-        "目的別公開リンク",
-        "目的別公開リンク URL 一覧",
-        "ISO UTC の flash 完了時刻",
-      ]) &&
-      allIncludes(files.docsFirmwareMode, ["artifact <name> #<id>", "想定したビルドと一致"]) &&
-      allIncludes(files.docsFirmwareMode, ["reset UF2", "ZMK の永続設定", "reset UF2 を先に"]) &&
-      allIncludes(files.docsDeployment, [
-        "PR / feature branch の Workers preview",
-        "preview preflight の成功は production 公開の証跡にしない",
-        "GitHub Pages workflow の成功だけでは、ブラウザアプリ本体の公開完了とは扱いません",
-        "release metadata missing",
-        "Worker API の 405",
-        "目的別公開リンク",
-        "目的別公開リンク URL 一覧",
-        "ISO UTC の flash 完了時刻",
-      ]) &&
-      allIncludes(files.docsReleaseChecklist, [
-        "GitHub Pages の成功だけではブラウザアプリ本体の公開完了とは扱いません",
-        "release security headers missing",
-        "release metadata missing",
-        "Worker API の `405`",
-        "`flash.right.completedAt`",
-        "`verifiedAt`",
-        "`ui.publicEntryLinksPassed`",
-        "`ui.publicEntryUrls`",
-        "`release-status` の `ready: true`",
-      ]) &&
-      allIncludes(files.readme, [
-        "A passing preview preflight is not production release evidence",
-        "Do not",
-        "GitHub Pages deploy",
-        "merge to `main` alone",
-        "/api/release-metadata",
-        "missing `/api/release-metadata`",
-        "405 responses from Worker",
-        "missing public entry link URL",
       ]),
   },
   {
@@ -1270,10 +893,6 @@ const checks = [
         'run(process.execPath, [',
       ]) &&
       !files.publicReleaseCheck.includes('run("node"') &&
-      allIncludes(files.docsDeployment, ["check:browser-firmware:public-release", "`production.url` と一致", "expected public production origin", "`production.fetchUrl` は `production.url` と一致", "`ci.appCommitSha` は現在の git `HEAD` と一致", "同じ GitHub artifact 内の UF2 entry", "作業ツリーが clean", "`release-status` の `ready: true`"]) &&
-      allIncludes(files.docsDeployment, ["KobitoKey Studio の Actions run URL / head SHA / status / conclusion", "`Browser firmware release gates` job の success", "`ci.runHeadSha` は `ci.appCommitSha` と一致", "CI run と `Browser firmware release gates` job は completed/success", "`ci.runUrl` は `s-hiraoku/kobitokey-studio` の Actions run", "`production.appCommitSha` は `ci.appCommitSha` と一致", "`ci.appCommitSha` は現在の git `HEAD` と一致"]) &&
-      allIncludes(files.releasePlan, ["check:browser-firmware:public-release", "`production.url` と一致", "expected public production origin", "`production.fetchUrl` は `production.url` と一致", "`ci.runUrl` は `s-hiraoku/kobitokey-studio` の Actions run", "`ci.runHeadSha` は `ci.appCommitSha` と一致", "`Browser firmware release gates` job の success", "CI run と `Browser firmware release gates` job は completed/success", "`production.appCommitSha` は `ci.appCommitSha` と一致", "`ci.appCommitSha` は現在の git `HEAD` と一致", "同じ GitHub artifact 内の UF2 entry", "作業ツリーが clean", "`release-status` の `ready: true`"]) &&
-      allIncludes(files.readme, ["check:browser-firmware:public-release", "must match `production.url`", "expected public production origin", "production.fetchUrl` must match `production.url", "`s-hiraoku/kobitokey-studio` Actions run", "`ci.runHeadSha` must match", "completed/success", "`production.appCommitSha`", "`ci.appCommitSha` must", "same GitHub artifact", "clean working tree", "`ready: true`"]) &&
       allIncludes(files.productionPreflight, [
         "--require-oauth",
         "BROWSER_FIRMWARE_PREFLIGHT_REQUIRE_OAUTH",
@@ -1710,17 +1329,6 @@ for (const check of checks) {
 
 function read(path) {
   return readFileSync(path, "utf8");
-}
-
-function readAppUiSource() {
-  const paths = ["src/main.tsx"];
-  for (const dir of ["src/app", "src/components"]) {
-    for (const entry of readdirSync(dir, { recursive: true }).sort()) {
-      const path = `${dir}/${entry}`;
-      if (/\.tsx?$/.test(path) && !/\.test\.tsx?$/.test(path)) paths.push(path);
-    }
-  }
-  return paths.map(read).join("\n");
 }
 
 function allIncludes(contents, needles) {

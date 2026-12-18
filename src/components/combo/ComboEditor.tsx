@@ -6,6 +6,7 @@ import {
   toggleDisplayKeyPosition,
 } from "../../app/directDrafts";
 import { type ComboFormValue } from "../../app/helpers";
+import { sameBinding } from "../../lib/directKeymap";
 import { type KeymapCombo } from "../../lib/keymapParser";
 import { BindingEditor, BindingSummary } from "../binding/BindingEditor";
 import { BindingChip, bindingTone } from "../BindingChip";
@@ -201,7 +202,7 @@ export function ComboEditor({
             }}
           />
           <div className="binding-review combo-binding-target" aria-label="Combo 動作の変更予定">
-            <div className={combo.binding === form.binding ? "" : "changed"}>
+            <div className={sameBinding(combo.binding, form.binding) ? "" : "changed"}>
               <span>変更後の動作</span>
               <BindingSummary binding={form.binding} />
             </div>
