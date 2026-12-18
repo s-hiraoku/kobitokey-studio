@@ -42,8 +42,11 @@ permissions:
   pages: write
   id-token: write
 
+# Deploys from main / workflow_dispatch share one queue so Pages and Worker
+# deploys never overlap. Each pull request gets its own group: a single shared
+# group let a newly queued PR run cancel another PR's pending run.
 concurrency:
-  group: pages
+  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.event.pull_request.number) || 'pages' }}
   cancel-in-progress: false
 
 jobs:
