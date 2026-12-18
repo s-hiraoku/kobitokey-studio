@@ -339,7 +339,14 @@ function uniqueNodeId(baseId: string, existingIds: string[]): string {
   }
 }
 
-export function sameDirectBinding(left: string, right: string): boolean {
+/**
+ * The one way to ask "are these two key bindings the same?". Bindings come
+ * back from the device as raw numbers (`&kp 0x0207001e`, `&bt 3 0`,
+ * `&unknown 22 9 0`) and from keymaps as aliases (`LSHFT` vs `LSFT`), so a
+ * string `===` reports untouched keys as changed. The `no-restricted-syntax`
+ * lint rule points here when it sees one.
+ */
+export function sameBinding(left: string, right: string): boolean {
   return sameComparableBinding(left, right);
 }
 

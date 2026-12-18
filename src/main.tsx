@@ -55,7 +55,7 @@ import {
   diffDirectKeymapAgainstFirmware,
   firmwareCombosToStudioSet,
   normalizeDirectBindingForDisplay,
-  sameDirectBinding,
+  sameBinding,
   studioKeymapToParsedKeymap,
   type DirectFirmwareComboDiff,
   type DirectFirmwareKeyDiff,
@@ -1539,7 +1539,7 @@ function App() {
     }
 
     const nextBinding = pendingFirmwareBindingRef.current.trim();
-    if (nextBinding === selectedBinding) {
+    if (sameBinding(nextBinding, selectedBinding)) {
       return;
     }
 
@@ -1570,7 +1570,7 @@ function App() {
     if (!files || !activeLayer) {
       return;
     }
-    if (trimmedBinding === selectedBinding.trim()) {
+    if (sameBinding(trimmedBinding, selectedBinding)) {
       setBindingDraft(trimmedBinding);
       setStatus(`Layer ${activeLayerIndex} / Key ${selectedKeyIndex + 1} は変更なしです`);
       return;
@@ -1605,7 +1605,7 @@ function App() {
     const from = normalizeDirectBindingForDisplay(directKeymap.layers[activeLayerIndex]?.bindings[selectedKeyIndex] ?? "");
     const draftKey = directKeyDraftKey(activeLayerIndex, selectedKeyIndex);
     const trimmedBinding = nextBinding.trim();
-    const isUnchanged = sameDirectBinding(trimmedBinding, from);
+    const isUnchanged = sameBinding(trimmedBinding, from);
     setBindingDraft(trimmedBinding);
     setDirectKeyDrafts((current) => {
       const next = { ...current };
@@ -7614,7 +7614,7 @@ function ComboEditor({
             }}
           />
           <div className="binding-review combo-binding-target" aria-label="Combo 動作の変更予定">
-            <div className={combo.binding === form.binding ? "" : "changed"}>
+            <div className={sameBinding(combo.binding, form.binding) ? "" : "changed"}>
               <span>変更後の動作</span>
               <BindingSummary binding={form.binding} />
             </div>
@@ -7750,7 +7750,7 @@ function BindingEditor({
     }
   }
 
-  const hasPendingEdit = builtBinding.trim() !== (committedBinding ?? binding).trim();
+  const hasPendingEdit = !sameBinding(builtBinding, committedBinding ?? binding);
   const showApply = showApplyButton && !applyOnChange && (!applyOnPick || hasPendingEdit);
 
   return (
@@ -7761,7 +7761,7 @@ function BindingEditor({
             <span>現在の動作</span>
             <BindingSummary binding={currentBinding} />
           </div>
-          <div className={currentBinding === builtBinding ? "" : "changed"}>
+          <div className={sameBinding(currentBinding, builtBinding) ? "" : "changed"}>
             <span>変更後の動作</span>
             <BindingSummary binding={builtBinding} />
           </div>
@@ -8168,7 +8168,7 @@ function applyDirectComboDrafts(combos: DirectCombo[], drafts: Record<string, Di
 
 function sameDirectComboDraft(left: DirectCombo, right: DirectCombo): boolean {
   return (
-    left.binding === right.binding &&
+    sameBinding(left.binding, right.binding) &&
     left.keyPositions.join(" ") === right.keyPositions.join(" ") &&
     left.timeoutMs === right.timeoutMs
   );

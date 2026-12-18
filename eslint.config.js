@@ -16,6 +16,24 @@ const blockingDialogRestrictions = {
   ],
 };
 
+// `a.binding === b.binding` reports untouched keys as changed: the device sends
+// `&kp 0x0207001e` / `&bt 3 0` where the keymap says `&kp LS(N1)` / `&bt BT_SEL 0`
+// (1ca4135, da27a58, PR #11, PR #19). Comparisons go through sameBinding().
+const BINDING_NAME = "/(b|B)inding$/";
+const bindingOperand = (side) => [
+  `[${side}.name=${BINDING_NAME}]`,
+  `[${side}.property.name=${BINDING_NAME}]`,
+  `[${side}.callee.object.name=${BINDING_NAME}]`,
+  `[${side}.callee.object.property.name=${BINDING_NAME}]`,
+];
+const bindingEqualityRestrictions = [
+  {
+    selector: `BinaryExpression[operator=/^[!=]==?$/]:matches(${[...bindingOperand("left"), ...bindingOperand("right")].join(", ")}):not([left.type="Literal"]):not([right.type="Literal"]):not([left.type="UnaryExpression"]):not([right.type="Identifier"][right.name="undefined"]):not([left.type="Identifier"][left.name="undefined"])`,
+    message:
+      "Compare key bindings with sameBinding() from src/lib/directKeymap.ts. String equality treats device readback (&kp 0x0207001e, &bt 3 0) and keymap aliases (LSHFT/LSFT) as different keys.",
+  },
+];
+
 export default tseslint.config(
   {
     ignores: [
@@ -52,7 +70,13 @@ export default tseslint.config(
       "react-hooks/exhaustive-deps": "warn",
       "react-hooks/rules-of-hooks": "error",
       ...blockingDialogRestrictions,
+      "no-restricted-syntax": ["error", ...bindingEqualityRestrictions],
     },
+  },
+  {
+    // sameBinding() itself is built on normalized string equality.
+    files: ["src/lib/directKeymap.ts", "src/**/*.test.ts", "src/**/*.test.tsx"],
+    rules: { "no-restricted-syntax": "off" },
   },
   {
     files: ["scripts/**/*.mjs"],

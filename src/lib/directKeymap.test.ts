@@ -9,6 +9,7 @@ import {
   firmwareCombosToStudioSet,
   formatStudioBindings,
   normalizeDirectBindingForDisplay,
+  sameBinding,
   studioKeymapToKeymapSource,
   studioKeymapToParsedKeymap,
 } from "./directKeymap";
@@ -849,5 +850,20 @@ describe("direct keymap conversion", () => {
     expect(nextCombos[0].layers).toEqual([2]);
     expect(nextSource).toContain("layers = <2>;");
     expect(diffDirectCombosAgainstFirmware(directCombos, nextCombos)).toEqual([]);
+  });
+});
+
+describe("sameBinding", () => {
+  it("treats keymap aliases and device readback of the same key as equal", () => {
+    expect(sameBinding("&kp LSHFT", "&kp LSFT")).toBe(true);
+    expect(sameBinding("&kp ENTER", "&kp RET")).toBe(true);
+    expect(sameBinding("&kp LS(N1)", "&kp 0x0207001e")).toBe(true);
+    expect(sameBinding("&bt 3 0", "&bt BT_SEL 0")).toBe(true);
+    expect(sameBinding("&mkp 1", "&mkp MB1")).toBe(true);
+  });
+
+  it("tells different keys apart", () => {
+    expect(sameBinding("&kp A", "&kp B")).toBe(false);
+    expect(sameBinding("&kp LSHFT", "&kp RSHFT")).toBe(false);
   });
 });
