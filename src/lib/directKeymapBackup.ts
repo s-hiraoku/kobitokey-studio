@@ -1,4 +1,4 @@
-import { sameDirectBinding, type StudioKeymap } from "./directKeymap";
+import { sameBinding, type StudioKeymap } from "./directKeymap";
 
 const BACKUP_FORMAT = "kobitokey-direct-keymap";
 const BACKUP_VERSION = 1;
@@ -83,7 +83,7 @@ export function planDirectKeymapRestore(backup: DirectKeymapBackup, current: Stu
     }
     saved.bindings.forEach((binding, keyPosition) => {
       const deviceBinding = device.bindings[keyPosition];
-      if (deviceBinding === undefined || !sameDirectBinding(binding, deviceBinding)) {
+      if (deviceBinding === undefined || !sameBinding(binding, deviceBinding)) {
         keyWrites.push({ layerIndex, layerId: device.id, keyPosition, binding });
       }
     });
