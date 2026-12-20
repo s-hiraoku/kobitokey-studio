@@ -135,6 +135,7 @@ import {
 import { useGitHubDeviceFlow } from "./hooks/useGitHubDeviceFlow";
 import { useFirmwareProjectSnapshot } from "./hooks/useFirmwareProjectSnapshot";
 import { useUndoHistory } from "./hooks/useUndoHistory";
+import { useFlashConfirmation } from "./hooks/useFlashConfirmation";
 import { formatBindingForDisplay } from "./lib/bindingDisplay";
 import { parseBindingForm } from "./lib/bindingForm";
 import {
@@ -284,7 +285,6 @@ function App() {
   const browserFirmwareRepoBranchInitializedRef = React.useRef(false);
   const browserFirmwareArtifactFolderHandleRef = React.useRef<FileSystemDirectoryHandle | null>(null);
   const browserFirmwareResetDoneRef = React.useRef<Record<FlashSide, boolean>>({ left: false, right: false });
-  const flashConfirmationResolverRef = React.useRef<((confirmed: boolean) => void) | null>(null);
   const [activeLayerIndex, setActiveLayerIndex] = React.useState(0);
   const [selectedKeyIndex, setSelectedKeyIndex] = React.useState(0);
   const [selectedComboId, setSelectedComboId] = React.useState<string | null>(null);
@@ -359,7 +359,7 @@ function App() {
     setBrowserFirmwareRightFlashed,
     setBrowserFirmwareOperation,
   } = useBrowserFirmwareRelease(storedBrowserFirmwareSession);
-  const [flashConfirmation, setFlashConfirmation] = React.useState<FlashConfirmationRequest | null>(null);
+  const { flashConfirmation, requestFlashConfirmation, resolveFlashConfirmation } = useFlashConfirmation();
   const canUseWebUsb = supportsWebStudioConnection("usb");
   const canUseWebBluetooth = supportsWebStudioConnection("bluetooth");
   const firmwareRepoLabel = React.useMemo(() => formatFirmwareRepoLabel(firmwareRepoUrl), [firmwareRepoUrl]);
@@ -621,13 +621,6 @@ function App() {
     }, toast.kind === "error" ? 5200 : 3200);
     return () => window.clearTimeout(timeout);
   }, [toast]);
-
-  React.useEffect(() => {
-    return () => {
-      flashConfirmationResolverRef.current?.(false);
-      flashConfirmationResolverRef.current = null;
-    };
-  }, []);
 
   function redoBrowserFirmwareReset(side: FlashSide) {
     setBrowserFirmwareSideResetDone(side, false);
@@ -2726,25 +2719,6 @@ function App() {
     return side === "left"
       ? `Left UF2: ${result}。次は USB を右側へ差し替え、右側を bootloader にして reset UF2 から直接コピーします。`
       : `Right UF2: ${result}。左右の書き込みが完了しました。`;
-  }
-
-  function requestFlashConfirmation(request: Omit<FlashConfirmationRequest, "id">): Promise<boolean> {
-    flashConfirmationResolverRef.current?.(false);
-    return new Promise((resolve) => {
-      flashConfirmationResolverRef.current = resolve;
-      setFlashConfirmation({
-        ...request,
-        id: Date.now(),
-        uf2Name: request.uf2Name.split("/").pop() ?? request.uf2Name,
-        volumeName: request.volumeName ? request.volumeName.split("/").pop() ?? request.volumeName : undefined,
-      });
-    });
-  }
-
-  function resolveFlashConfirmation(confirmed: boolean) {
-    flashConfirmationResolverRef.current?.(confirmed);
-    flashConfirmationResolverRef.current = null;
-    setFlashConfirmation(null);
   }
 
   async function readFlashTargets() {
